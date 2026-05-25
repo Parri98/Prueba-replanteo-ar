@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#10241d">
+  <title>TopoAR Web — Visor GPS orientativo</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="app-header">
+    <div>
+      <p class="eyebrow">PROTOTIPO V0</p>
+      <h1>TopoAR Web</h1>
+      <p class="subtitle">Visor GPS y cámara para puntos topográficos</p>
+    </div>
+    <div class="badge">EPSG:25830</div>
+  </header>
+
+  <main class="layout">
+    <section class="warning" aria-label="Advertencia de uso">
+      <strong>Uso orientativo.</strong>
+      Esta herramienta no es válida para marcar puntos ni sustituye el replanteo con estación total.
+    </section>
+
+    <section class="card">
+      <h2>1. Cargar proyecto</h2>
+      <label class="label" for="fileInput">Archivo TXT de puntos</label>
+      <input id="fileInput" class="file-input" type="file" accept=".txt,.csv,text/plain">
+      <div class="row">
+        <div class="field grow">
+          <label class="label" for="crs">Sistema de coordenadas</label>
+          <select id="crs">
+            <option value="EPSG:25830" selected>ETRS89 / UTM 30N — EPSG:25830</option>
+          </select>
+        </div>
+        <button id="loadDemo" class="btn secondary" type="button">Cargar demo</button>
+      </div>
+      <p class="help">Formato admitido: <code>ID Este Norte Cota Código</code>, separado por espacios, comas o punto y coma.</p>
+
+      <div id="projectSummary" class="summary hidden">
+        <div class="stat"><span>Puntos</span><strong id="pointCount">—</strong></div>
+        <div class="stat"><span>Capas</span><strong id="layerCount">—</strong></div>
+        <div class="stat"><span>Extensión</span><strong id="extentValue">—</strong></div>
+        <div class="stat"><span>Perímetro MU_EXT</span><strong id="perimeterValue">—</strong></div>
+      </div>
+
+      <div id="geometryControls" class="geometry hidden">
+        <h3>Geometría interpretada del plano</h3>
+        <label class="geometry-toggle">
+          <input id="closeMuExt" type="checkbox" checked>
+          Unir <strong>MU_EXT</strong> como perímetro cerrado: 1 → 2 → … → 16 → 1
+        </label>
+        <p class="help">Configuración basada en el plano PDF facilitado. Los puntos <strong>SALTO_LOSA</strong> se muestran como puntos independientes hasta disponer de su línea exacta.</p>
+      </div>
+
+      <div id="layerControls" class="layers hidden">
+        <h3>Capas visibles</h3>
+        <div id="layersList"></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>2. Activar localización</h2>
+      <div class="actions">
+        <button id="startGps" class="btn primary" type="button" disabled>Activar GPS</button>
+        <button id="stopGps" class="btn secondary" type="button" disabled>Detener</button>
+      </div>
+      <div id="gpsPanel" class="gps-panel muted">
+        Carga un archivo para activar el GPS.
+      </div>
+
+      <h3 class="nearby-title">Puntos próximos</h3>
+      <label class="label range-label" for="radius">
+        Radio visible: <strong><span id="radiusValue">100</span> m</strong>
+      </label>
+      <input id="radius" type="range" min="10" max="500" value="100" step="10">
+      <div id="nearbyList" class="nearby-list empty">Sin posición disponible.</div>
+    </section>
+
+    <section class="card">
+      <div class="card-heading">
+        <h2>Plano local</h2>
+        <span class="tag">Vista 2D</span>
+      </div>
+      <canvas id="planCanvas" width="760" height="520" aria-label="Plano local de puntos"></canvas>
+      <p class="help">La línea verde representa el perímetro MU_EXT interpretado a partir del PDF. El punto azul aparece solo cuando tu posición GPS está suficientemente cerca del ámbito del proyecto.</p>
+    </section>
+
+    <section class="card camera-card">
+      <div class="card-heading">
+        <h2>3. Vista cámara</h2>
+        <span class="tag">Visualización aproximada</span>
+      </div>
+      <div class="actions">
+        <button id="startCamera" class="btn primary" type="button" disabled>Abrir cámara</button>
+        <button id="stopCamera" class="btn secondary" type="button" disabled>Cerrar</button>
+      </div>
+      <div id="cameraViewport" class="camera-viewport">
+        <video id="video" autoplay muted playsinline></video>
+        <div id="cameraPlaceholder" class="camera-placeholder">
+          Activa GPS y abre la cámara cuando estés próximo a los puntos.
+        </div>
+        <div class="camera-topbar">
+          <span id="cameraAccuracy">GPS pendiente</span>
+          <span id="headingValue">Rumbo pendiente</span>
+        </div>
+        <div class="crosshair" aria-hidden="true"></div>
+        <div id="markersLayer" class="markers-layer"></div>
+        <div class="camera-footer">Dirección aproximada · No marcar puntos con esta vista</div>
+      </div>
+
+      <label class="label range-label" for="headingOffset">
+        Corrección manual de brújula: <strong><span id="offsetValue">0</span>°</strong>
+      </label>
+      <input id="headingOffset" type="range" min="-180" max="180" value="0" step="1">
+      <p class="help">Si los indicadores aparecen girados, calibra la brújula del móvil y ajusta esta corrección durante la prueba. En esta V1 la cámara orienta hacia vértices próximos; la línea no queda anclada físicamente al suelo.</p>
+    </section>
+
+    <section class="card technical">
+      <h2>Diagnóstico de prueba</h2>
+      <ul>
+        <li>La aplicación procesa el TXT únicamente dentro del navegador.</li>
+        <li>No subas archivos reales de clientes al repositorio público de GitHub.</li>
+        <li>Para usar GPS y cámara, la web debe abrirse mediante HTTPS, por ejemplo desde GitHub Pages.</li>
+      </ul>
+      <pre id="diagnostics">Esperando archivo...</pre>
+    </section>
+  </main>
+
+  <footer class="footer">
+    TopoAR Web V0 · Prototipo de visualización orientativa
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
